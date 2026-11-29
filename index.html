@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pianoplaneraren (prototyp)</title>
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--ink:#23201c;--mut:#6d665d;--line:#e3ddd3;--acc:#2f5d62;--accbg:#dfeceb;--ok:#2e7d4f;--okbg:#e2f1e8;--warn:#a65a00;--warnbg:#fbeeda;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1917;--card:#252320;--ink:#efeae2;--mut:#a39b8f;--line:#3a3631;--acc:#7fb8bd;--accbg:#27393b;--ok:#6fcf97;--okbg:#22342a;--warn:#f0b05a;--warnbg:#3b2f1c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:22px;margin:0 12px 0 0}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px}
+button:hover{border-color:var(--acc)}
+button.on,button.p{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+main{max-width:980px;margin:0 auto;padding:20px}
+h2{font-size:20px;margin:22px 0 10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.badge{display:inline-block;font-size:14px;padding:2px 10px;border-radius:99px;background:var(--warnbg);color:var(--warn);margin-left:8px}
+.badge.ok{background:var(--okbg);color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.num{width:34px;height:34px;border-radius:50%;background:var(--accbg);color:var(--acc);display:grid;place-items:center;font-weight:700;flex:none}
+.grow{flex:1;min-width:150px}
+.mut{color:var(--mut);font-size:15px}
+a.nm{font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line)}
+.chip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:6px 10px;border-radius:10px;background:var(--accbg)}
+select,input,textarea{font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+input.w{width:100%}
+.res{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;cursor:pointer}
+.res:hover{background:var(--accbg)}
+.tag{font-size:14px;padding:2px 8px;border-radius:99px;background:var(--warnbg);color:var(--warn);white-space:nowrap}
+button:disabled{opacity:.4;cursor:default}
+.ov{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:20px;z-index:20}
+.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;display:inline-block}
+.pkw{position:fixed;inset:0;background:var(--bg);z-index:8;overflow:auto;padding:14px 18px}
+.pkw[hidden]{display:none}
+.pkh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:-14px;background:var(--bg);padding:8px 0;z-index:2}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--z),1fr));gap:10px}
+.pt{position:relative;aspect-ratio:1/1.414;background:#fff;border:3px solid var(--line);border-radius:6px;cursor:pointer;overflow:hidden}
+.pt img{width:100%;height:100%;object-fit:contain;display:block}
+.pt i,.pg i{position:absolute;right:4px;bottom:3px;font:normal 12px system-ui;background:#000a;color:#fff;padding:0 6px;border-radius:6px}
+.pt.cov{opacity:.45}.pt.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.pt.st{border-color:var(--ok)}
+.pg{position:relative;overflow:hidden}.pg img{width:100%;height:100%;object-fit:contain}
+#pa{display:none}
+@media print{body>*:not(#pa){display:none!important}#pa{display:block}.pp{break-after:page}.pp:last-child{break-after:auto}.pp img{display:block;width:100%;max-height:268mm;object-fit:contain}.ph{font:12px system-ui;margin-bottom:2mm}@page{margin:10mm}}
+.dl{background:var(--card);border-radius:14px;padding:20px;max-width:440px;width:100%}
+.tag.ok{background:var(--okbg);color:var(--ok)}
+.panel{margin-top:10px;padding:12px;border:1px dashed var(--acc);border-radius:12px}
+.note{background:var(--accbg);border-radius:12px;padding:10px 14px;font-size:15px;margin-bottom:14px}
+.empty{text-align:center;padding:36px 16px;color:var(--mut)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--mut)}
+.form .full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-weight:normal}
+th{color:var(--mut);font-size:14px}
+.sheet{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.pg{width:92px;height:128px;background:#fff;color:#555;border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;text-align:center;font-size:12px;box-shadow:0 1px 4px #0002}
+.pg b{display:block;font-size:20px;color:#222}
+</style></head><body>
+<header><h1>🎹 Pianoplaneraren</h1><nav id="nav"></nav><span class="row" style="margin-left:auto"><button onclick="expData()" title="Spara en säkerhetskopia av elever, planering och katalog">Spara kopia</button><label class="btn">Läs in kopia<input type="file" accept=".json" hidden onchange="impData(this.files[0])"></label></span></header>
+<main id="m"></main>
+<div id="pk" class="pkw" hidden></div>
+<div id="pa"></div>
+<script>
+const DAYS=['Måndag','Tisdag','Onsdag','Torsdag','Fredag'];
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addW=(k,n)=>{const d=pd(k);d.setDate(d.getDate()+7*n);return fmt(d)};
+const monday=()=>{const x=new Date();x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return fmt(x)};
+const isoW=k=>{const d=pd(k);d.setDate(d.getDate()+3);const y=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-y)/864e5-3+(y.getDay()+6)%7)/7)};
+let D={S:[],B:[],P:[],nid:1,W:{},cur:monday(),dis:[]};
+try{const x=JSON.parse(localStorage.getItem('pp')||'null');if(x)D={...D,...x}}catch(e){}
+const save=()=>{try{localStorage.setItem('pp',JSON.stringify(D))}catch(e){}};
+let vw=D.cur,unl=false,v='vecka',day=0,prof=null,opn=null,warn=null,q='',frm=null;
+const $=id=>document.getElementById(id);
+const nid=()=>D.nid++;
+const pc=id=>D.P.find(x=>x.id==id)||{t:'(borttaget stycke)',b:0,s:0,e:0},bk=id=>(D.B.find(b=>b.id==id)||{t:'–'}).t;
+const Wk=k=>D.W[k]||(D.W[k]={plan:{},nl:[],off:[],dm:{}});
+const cw=()=>Wk(vw);
+const rel=()=>vw<D.cur?-1:vw>D.cur?1:0;
+const mode=d=>rel()<0?(unl?'exec':'done'):rel()>0?'plan':(cw().dm[d]||'plan');
+const pl=s=>cw().plan[s.id]||(cw().plan[s.id]=[]);
+(function(){if(!('plan' in D||'arch' in D||'dm' in D))return;const c=D.cur,old=D.wk||isoW(c),emp=()=>({plan:{},nl:[],off:[],dm:{}});
+ D.W[c]={plan:D.plan||{},nl:D.nl||[],off:D.off||[],dm:D.dm||{}};
+ (D.arch||[]).forEach(a=>{const k=addW(c,a.wk-old),w=D.W[k]||(D.W[k]=emp());(w.plan[a.sid]=w.plan[a.sid]||[]).push({p:a.p,free:a.free,st:'Spelat',d:a.d||''});w.dm={0:'done',1:'done',2:'done',3:'done',4:'done'}});
+ Object.entries(D.sug||{}).forEach(([sid,l])=>{const k=addW(c,-1),w=D.W[k]||(D.W[k]=emp());l.forEach(x=>(w.plan[sid]=w.plan[sid]||[]).push({p:x.p,free:x.free,st:'Fortsätter'}))});
+ ['plan','nl','off','dm','wk','arch','sug'].forEach(k=>delete D[k]);try{localStorage.setItem('pp',JSON.stringify(D))}catch(e){}})();
+const done=s=>cw().nl.includes(s.id)||pl(s).length>0;
+const hist=s=>Object.keys(D.W).sort().flatMap(k=>(D.W[k].plan[s.id]||[]).filter(x=>x.st=='Spelat').map(x=>({p:x.p,free:x.free,d:x.d||'',wk:isoW(k),key:k})));
+const needs=(s,p)=>!(s.m=='bok'&&s.b&&p.b==s.b);
+const skol=s=>s.sk=='gs'?'Grundskolan'+(s.k?', åk '+s.k:''):s.sk=='ut'?'Utifrån':'';
+const pg=p=>p.s==p.e?'s. '+p.s:'s. '+p.s+'–'+p.e;
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function nav(){$('nav').innerHTML=[['vecka','Veckovy'],['elever','Elever'],['prof','Elevprofil'],['bib','Notbibliotek'],['print','Utskrift']].map(([k,l])=>`<button class="${v==k?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}
+function go(k){v=k;opn=null;frm=null;q='';nav();draw()}
+function sorted(d){return D.S.filter(s=>s.d==d).sort((a,b)=>a.t.localeCompare(b.t))}
+
+/* ---------- Elever ---------- */
+function elever(){
+ const f=frm;
+ const fm=f?`<div class="card"><h2 style="margin-top:0">${f.id?'Ändra elev':'Lägg till elev'}</h2><div class="form">
+ <label>Namn<input id="fn" value="${esc(f.n)}" placeholder="Förnamn Efternamn"></label>
+ <label>Veckodag<select id="fd">${DAYS.map((d,i)=>`<option value="${i}" ${f.d==i?'selected':''}>${d}</option>`).join('')}</select></label>
+ <label>Lektionstid<input id="ft" type="time" value="${f.t}"></label>
+ <label>Längd (minuter)<input id="fl" type="number" min="10" step="5" value="${f.l}"></label>
+ <label>Skola<select id="fs" onchange="frm=rd();draw()"><option value="">Ej angivet</option><option value="gs" ${f.sk=='gs'?'selected':''}>Grundskolan</option><option value="ut" ${f.sk=='ut'?'selected':''}>Utifrån</option></select></label>
+ ${f.sk=='gs'?`<label>Årskurs<select id="fk"><option value="">Välj årskurs</option>${[1,2,3,4,5,6,7,8,9].map(k=>`<option value="${k}" ${f.k==k?'selected':''}>Årskurs ${k}</option>`).join('')}</select></label>`:''}
+ <label>Material<select id="fm" onchange="frm=rd();draw()"><option value="bok" ${f.m=='bok'?'selected':''}>Spelbok</option><option value="lost" ${f.m=='lost'?'selected':''}>Lösa papper</option></select></label>
+ ${f.m=='bok'?`<label>Bok<select id="fb"><option value="">(ingen vald)</option>${D.B.map(b=>`<option value="${b.id}" ${f.b==b.id?'selected':''}>${esc(b.t)}</option>`).join('')}</select></label>`:''}
+ <label class="full">Anteckningar<textarea id="fa" rows="2">${esc(f.a)}</textarea></label></div>
+ <div class="row" style="margin-top:14px"><button class="p" onclick="saveS()">Spara</button><button onclick="frm=null;draw()">Avbryt</button></div></div>`:'';
+ return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0" class="grow">Elever <span class="badge ok">${D.S.length}</span></h2>
+ ${f?'':'<button class="p" onclick="frm={n:\'\',d:0,t:\'15:00\',l:30,m:\'bok\',b:\'\',a:\'\',sk:\'\',k:\'\'};draw()">+ Lägg till elev</button>'}</div>${fm}
+ ${D.S.length?DAYS.map((d,i)=>{const l=sorted(i);return l.length?`<h2>${d}</h2>`+l.map(s=>`<div class="card row"><div class="grow"><a class="nm" onclick="prof=${s.id};go('prof')">${esc(s.n)}</a>
+ <span class="mut"> · ${s.t} · ${s.l} min · ${s.m=='lost'?'Lösa papper':s.b?esc(bk(s.b)):'ingen bok vald'}</span>${s.a?`<div class="mut">${esc(s.a)}</div>`:''}</div>
+ <select onchange="setSk(${s.id},this.value)" title="Skola"><option value="">Skola</option><option value="gs" ${s.sk=='gs'?'selected':''}>Grundskolan</option><option value="ut" ${s.sk=='ut'?'selected':''}>Utifrån</option></select>${s.sk=='gs'?`<select onchange="setK(${s.id},this.value)" title="Årskurs"><option value="">Åk</option>${[1,2,3,4,5,6,7,8,9].map(k=>`<option value="${k}" ${s.k==k?'selected':''}>Åk ${k}</option>`).join('')}</select>`:''}
+ <button onclick="frm={...D.S.find(x=>x.id==${s.id})};draw();scrollTo(0,0)">Ändra</button><button onclick="delS(${s.id})">Ta bort</button></div>`).join(''):''}).join(''):
+ (f?'':'<div class="card empty">Inga elever ännu.<br>Klicka på <b>+ Lägg till elev</b> för att börja.</div>')}`}
+function rd(){return{id:frm.id,n:$('fn').value,d:+$('fd').value,t:$('ft').value,l:+$('fl').value,m:$('fm').value,b:$('fb')?+$('fb').value||'':'',a:$('fa').value,sk:$('fs').value,k:$('fk')?+$('fk').value||'':''}}
+function saveS(){const r=rd();if(!r.n.trim()){$('fn').focus();return}
+ if(r.id){const i=D.S.findIndex(s=>s.id==r.id);D.S[i]={...D.S[i],...r}}else{r.id=nid();D.S.push(r)}
+ frm=null;save();draw()}
+function delS(id){ask('Ta bort eleven och all planering?',()=>{D.S=D.S.filter(s=>s.id!=id);Object.values(D.W).forEach(w=>delete w.plan[id]);save();draw()})}
+
+/* ---------- Veckovy ---------- */
+
+const fin=s=>cw().nl.includes(s.id)||(pl(s).length>0&&pl(s).every(x=>x.st!='Planerat'));
+function chips(s,m){return pl(s).map((x,j)=>{const p=x.p?pc(x.p):null;
+ const info=p?`<span class="mut">${esc(bk(p.b))}, ${pg(p)}</span>${needs(s,p)?'<span class="tag">Skriv ut</span>':'<span class="tag ok">I elevens bok</span>'}`:'<span class="mut">fri text</span>';
+ const ctl=m=='plan'?`<select onchange="st(${s.id},${j},this.value)">${['Planerat','Spelat','Fortsätter'].map(o=>`<option ${o==x.st?'selected':''}>${o}</option>`).join('')}</select><button onclick="rm(${s.id},${j})" title="Ta bort">✕</button>`
+ :m=='exec'?`<button class="${x.st=='Spelat'?'on':''}" onclick="st(${s.id},${j},'Spelat')">Spelat</button><button class="${x.st=='Fortsätter'?'on':''}" onclick="st(${s.id},${j},'Fortsätter')">Fortsätter</button><button onclick="rm(${s.id},${j})" title="Ta bort">✕</button>`
+ :`<span class="tag ${x.st=='Spelat'?'ok':''}">${x.st}</span>`;
+ return `<div class="chip"><b>${esc(x.free||p.t)}</b>${info}<span class="row" style="margin-left:auto">${ctl}</span></div>`}).join('')}
+function card(s,i,m){
+ const nl=cw().nl.includes(s.id),sg=m=='plan'?sugs(s):[];
+ return `<div class="card"><div class="row"><div class="num">${i}</div>
+ <div class="grow"><a class="nm" onclick="prof=${s.id};go('prof')">${esc(s.n)}</a> <span class="mut">· ${s.t}${s.m=='lost'?' · lösa papper':s.b?' · '+esc(bk(s.b)):''}</span></div>
+ ${nl?'<span class="tag">Ingen lektion</span>':''}${m=='exec'&&!nl&&fin(s)?'<span class="tag ok">Avbockad</span>':''}
+ ${m!='done'&&!nl?`<button onclick="opn=opn==${s.id}?null:${s.id};q='';warn=null;draw()">${opn==s.id?'Stäng':m=='exec'?'+ Stycke':'Planera'}</button>`:''}
+ ${m=='plan'?`<button onclick="nlTog(${s.id})">${nl?'Ångra ledig':'Ingen lektion'}</button>`:''}</div>
+ ${chips(s,m)}
+ ${m=='plan'&&sg.length?`<div class="mut" style="margin-top:8px">Förslag från förra veckan (fortsätter):</div>${sg.map((x,k)=>`<div class="chip"><b>${esc(x.free||pc(x.p).t)}</b><span class="row" style="margin-left:auto"><button onclick="addSug(${s.id},${k})">+ Lägg till</button><button onclick="rmSug(${s.id},${k})" title="Avfärda">✕</button></span></div>`).join('')}`:''}
+ ${opn==s.id&&m!='done'?panel(s):''}</div>`}
+function panel(s){
+ const r=D.P.filter(p=>!q||(p.t+bk(p.b)).toLowerCase().includes(q.toLowerCase())),h=hist(s);
+ return `<div class="panel"><input class="w" id="q" placeholder="Sök stycke eller bok …" value="${esc(q)}" oninput="q=this.value;keep()">
+ <div style="margin-top:8px">${r.map(p=>{const pp=h.find(x=>x.p==p.id);
+ return `<div class="res" onclick="add(${s.id},${p.id},${pp?1:0})"><span>${esc(p.t)} <span class="mut">${esc(bk(p.b))}, ${pg(p)}</span></span>
+ ${warn==p.id?'<span class="tag">Redan spelat – klicka igen för att lägga till</span>':pp?`<span class="tag">Spelat ${pp.d}</span>`:''}</div>`}).join('')||`<div class="mut">${D.P.length?'Inga träffar':'Notbiblioteket är tomt – lägg till stycken under Notbibliotek.'}</div>`}</div>
+ ${q.trim()?`<button style="margin-top:8px" onclick="addFree(${s.id})">+ Lägg till "${esc(q)}" som fri text</button>`:''}</div>`}
+function keep(){draw();const e=$('q');if(e){e.focus();e.setSelectionRange(q.length,q.length)}}
+function nlTog(id){cw().nl=cw().nl.includes(id)?cw().nl.filter(x=>x!=id):[...cw().nl,id];save();draw()}
+function add(sid,pid,played){if(played&&warn!=pid){warn=pid;draw();return}warn=null;pl({id:sid}).push({p:pid,st:'Planerat'});save();draw()}
+function addFree(sid){pl({id:sid}).push({free:q.trim(),st:'Planerat'});q='';save();draw()}
+function rm(sid,j){cw().plan[sid].splice(j,1);save();draw()}
+function sugs(s){const pv=(D.W[addW(vw,-1)]||{plan:{}}).plan[s.id]||[],c=pl(s);return pv.filter(x=>x.st=='Fortsätter'&&!c.some(y=>(y.p&&y.p==x.p)||(y.free&&y.free==x.free))&&!D.dis.includes(vw+'|'+s.id+'|'+(x.p||x.free)))}
+function addSug(sid,k){const x=sugs(D.S.find(s=>s.id==sid))[k];pl({id:sid}).push({p:x.p,free:x.free,st:'Planerat'});save();draw()}
+function rmSug(sid,k){const x=sugs(D.S.find(s=>s.id==sid))[k];D.dis.push(vw+'|'+sid+'|'+(x.p||x.free));save();draw()}
+function st(sid,j,val){const x=cw().plan[sid][j],s=D.S.find(z=>z.id==sid);if(x.st==val&&val!='Planerat')val='Planerat';x.st=val;const dt=pd(vw);dt.setDate(dt.getDate()+(s?s.d:0));x.d=val=='Spelat'?dt.toLocaleDateString('sv-SE',{day:'numeric',month:'short',year:'numeric'}):'';save();draw()}
+function setDm(m){cw().dm[day]=m;opn=null;save();draw()}
+function finish(){const n=sorted(day).filter(s=>!cw().nl.includes(s.id)).flatMap(pl).filter(x=>x.st=='Planerat').length;
+ if(n)ask(n+' stycken är inte avbockade (Spelat/Fortsätter). Markera dagen som klar ändå?',()=>setDm('done'));else setDm('done')}
+function newWeek(){ask('Påbörja vecka '+isoW(addW(D.cur,1))+'? Vecka '+isoW(D.cur)+' sparas i historiken. Stycken som aldrig bockades av ligger kvar som ej avbockade, och stycken markerade Fortsätter blir förslag nästa vecka.',()=>{D.cur=addW(D.cur,1);vw=D.cur;day=0;opn=null;unl=false;save();draw()})}
+function gw(n){const k=addW(vw,n),ks=Object.keys(D.W).sort(),mn=ks[0]&&ks[0]<D.cur?ks[0]:D.cur;if(k>addW(D.cur,4)||k<mn)return;vw=k;unl=false;opn=null;draw()}
+function wkbar(extra){const r=rel(),keys=Object.keys(D.W).sort(),mn=keys[0]&&keys[0]<D.cur?keys[0]:D.cur,mx=addW(D.cur,4);
+ const a=pd(vw),b=pd(vw);b.setDate(b.getDate()+6);const f=d=>d.toLocaleDateString('sv-SE',{day:'numeric',month:'short'});
+ return `<div class="row" style="margin-bottom:10px"><button ${vw<=mn?'disabled':''} onclick="gw(-1)" title="Föregående vecka">◀</button><h2 style="margin:0">Vecka ${isoW(vw)}</h2><span class="mut">${f(a)}–${f(b)}</span><span class="badge ${r==0?'ok':''}">${r<0?'Tidigare':r>0?'Kommande':'Nuvarande'}</span><button ${vw>=mx?'disabled':''} onclick="gw(1)" title="Nästa vecka">▶</button>${r?'<button onclick="vw=D.cur;unl=false;opn=null;draw()">Till nuvarande vecka</button>':''}<span class="grow"></span>${extra||''}</div>`}
+function vecka(){
+ if(!D.S.length)return `<div class="card empty"><p>Här visas veckans lektioner.</p><button class="p" onclick="go('elever')">Lägg till din första elev</button></div>`;
+ const r=rel(),m=mode(day),list=sorted(day),num=new Map(list.map((s,i)=>[s.id,i+1]));
+ const allDone=r==0&&DAYS.every((_,i)=>!D.S.some(s=>s.d==i)||mode(i)=='done');
+ const o=list.filter(s=>!done(s)),f=list.filter(done),nf=list.filter(fin).length;
+ const bar=!list.length?'':r<0?`<div class="note">${unl?'Du redigerar en tidigare vecka. Ändringar sparas direkt.':'Tidigare vecka, visas låst.'}</div>`
+ :r>0?'<div class="note">Kommande vecka: planera i förväg. Utförande görs när veckan blivit aktuell.</div>'
+ :m=='plan'?`<div class="note row"><span class="grow">Planera klart, skriv ut under fliken Utskrift och börja sedan utförandet.</span><button class="p" onclick="setDm('exec')">Börja utförande ▶</button></div>`
+ :m=='exec'?`<div class="note row"><span class="grow">Utförande: ${nf} av ${list.length} elever avbockade.</span><button onclick="setDm('plan')">Tillbaka till planering</button><button class="p" onclick="finish()">Markera dagen som klar ✓</button></div>`
+ :`<div class="note row"><span class="grow">✓ Dagen är klar.</span><button onclick="setDm('exec')">Öppna igen</button></div>`;
+ const extra=allDone?'<button class="p" onclick="newWeek()">Påbörja ny vecka →</button>':r<0?(unl?'<button onclick="unl=false;draw()">Lås igen</button>':'<button onclick="unl=true;draw()">Ändra i efterhand</button>'):'';
+ return `${wkbar(extra)}
+ <div class="tabs">${DAYS.map((d,i)=>{const mm=mode(i),k=D.S.filter(s=>s.d==i&&!done(s)).length;return `<button class="${i==day?'on':''}" onclick="day=${i};opn=null;draw()">${d}${mm=='done'?' ✓':mm=='exec'?' ▶':k?` (${k})`:''}</button>`}).join('')}</div>
+ ${bar}
+ ${!list.length?'<div class="card empty">Inga elever denna dag.</div>':m=='plan'?`<h2>Ofärdiga <span class="badge ${o.length?'':'ok'}">${o.length?o.length+' kvar att planera':'Allt planerat'}</span></h2>
+ ${o.map(s=>card(s,num.get(s.id),m)).join('')||'<div class="mut">Inga ofärdiga elever 🎉</div>'}
+ <h2>Färdiga <span class="badge ok">${f.length}</span></h2>${f.map(s=>card(s,num.get(s.id),m)).join('')||'<div class="mut">Ingen färdigplanerad än</div>'}`
+ :`<h2>Lektioner</h2>${list.map(s=>card(s,num.get(s.id),m)).join('')}`}`}
+
+/* ---------- Elevprofil ---------- */
+function setSk(id,val){const s=D.S.find(x=>x.id==id);s.sk=val;if(val!='gs')s.k='';save();draw()}
+function setK(id,val){D.S.find(x=>x.id==id).k=val?+val:'';save();draw()}
+function profil(){
+ if(!D.S.length)return '<div class="card empty">Inga elever att visa.</div>';
+ const s=D.S.find(x=>x.id==prof)||D.S[0],h=hist(s);
+ return `<div class="tabs">${D.S.map(x=>`<button class="${x.id==s.id?'on':''}" onclick="prof=${x.id};draw()">${esc(x.n.split(' ')[0])}</button>`).join('')}</div>
+ <div class="card"><h2 style="margin-top:0">${esc(s.n)}</h2><div class="mut">${DAYS[s.d]} ${s.t} · ${s.l} min · ${s.m=='lost'?'Lösa papper':s.b?'Spelbok: '+esc(bk(s.b)):'ingen bok vald'}${skol(s)?' · '+skol(s):''}</div>${s.a?`<p>${esc(s.a)}</p>`:''}</div>
+ <div class="card row"><label class="mut">Skola<br><select onchange="setSk(${s.id},this.value)"><option value="">Ej angivet</option><option value="gs" ${s.sk=='gs'?'selected':''}>Grundskolan</option><option value="ut" ${s.sk=='ut'?'selected':''}>Utifrån</option></select></label>
+ ${s.sk=='gs'?`<label class="mut">Årskurs<br><select onchange="setK(${s.id},this.value)"><option value="">Välj årskurs</option>${[1,2,3,4,5,6,7,8,9].map(k=>`<option value="${k}" ${s.k==k?'selected':''}>Årskurs ${k}</option>`).join('')}</select></label>`:''}</div>
+ <h2>Stycken vecka ${isoW(vw)}</h2>${pl(s).map(x=>`<div class="card">${esc(x.free||pc(x.p)?.t)} <span class="mut">· ${x.st}</span></div>`).join('')||'<div class="mut">Inget planerat</div>'}
+ <h2>Spelhistorik</h2><div class="card"><table><tr><th>Stycke</th><th>Bok</th><th>Datum</th></tr>
+ ${hist(s).map(x=>`<tr><td>${esc(x.free||pc(x.p)?.t)}</td><td class="mut">${x.p?esc(bk(pc(x.p).b)):'lösa papper'}</td><td>${x.d} · v. ${x.wk}</td></tr>`).join('')||'<tr><td class="mut" colspan="3">Inget spelat än</td></tr>'}</table></div>
+ ${(()=>{const tl=Object.keys(D.W).sort().filter(k=>(D.W[k].plan[s.id]||[]).length||D.W[k].nl.includes(s.id));return `<h2>Tidslinje</h2><div class="card"><table>${tl.map(k=>{const its=(D.W[k].plan[s.id]||[]).map(x=>`${esc(x.free||pc(x.p).t)} <span class="tag ${x.st=='Spelat'?'ok':''}">${k<D.cur&&x.st=='Planerat'?'ej avbockat':x.st}</span>`).join(' · ')||'<span class="mut">Ingen lektion</span>';return `<tr><td>v. ${isoW(k)}${k==D.cur?' (nu)':''}</td><td>${its}</td><td style="text-align:right"><button onclick="vw='${k}';unl=false;go('vecka')">Visa</button></td></tr>`}).join('')||'<tr><td class="mut">Ingen planering än</td></tr>'}</table></div>`})()}
+ <div class="note">Historiken fylls bara när du markerar ett stycke som <b>Spelat</b> efter lektionen.</div>`}
+
+/* ---------- Notbibliotek ---------- */
+function bib(){
+ return `<div class="card"><h2 style="margin-top:0">Lägg till bok</h2><div class="row"><input id="bt" class="grow" placeholder="Boktitel"><label class="btn">PDF: <input type="file" id="bf" accept="application/pdf" style="max-width:190px"></label><button class="p" onclick="addB()">Lägg till bok</button></div><div class="mut" style="margin-top:6px">Du kan ladda in boken som PDF nu eller senare. PDF:en sparas bara på din dator.</div></div>
+ ${D.B.length?`<div class="card"><h2 style="margin-top:0">Lägg till stycke</h2><div class="form">
+ <label>Bok<select id="pb">${D.B.map(b=>`<option value="${b.id}">${esc(b.t)}</option>`).join('')}</select></label>
+ <label>Titel<input id="pt"></label><label>Första sida<input id="ps" type="number" min="1"></label><label>Sista sida<input id="pe" type="number" min="1"></label></div>
+ <button class="p" style="margin-top:12px" onclick="addP()">Lägg till stycke</button></div>`:''}
+ <input class="w" placeholder="Sök i notbiblioteket …" value="${esc(q)}" oninput="q=this.value;keep()">
+ ${D.B.map(b=>{const r=D.P.filter(p=>p.b==b.id&&(!q||(p.t+b.t).toLowerCase().includes(q.toLowerCase())));
+ return `<h2 class="row">${esc(b.t)} <span class="mut">${b.pdf?b.n+' sidor':'ingen PDF'}</span>${b.pdf?`<button class="p" onclick="openPk(${b.id},0)">Välj stycken ur PDF</button>`:''}<label class="btn">${b.pdf?'Byt PDF':'Ladda in PDF'}<input type="file" accept="application/pdf" hidden onchange="upPdf(${b.id},this.files[0])"></label><button onclick="delB(${b.id})">Ta bort bok</button></h2><div class="card"><table>${r.map(p=>`<tr><td>${esc(p.t)}</td><td class="mut">${pg(p)}</td><td style="text-align:right">${b.pdf?`<button onclick="openPk(${b.id},${p.id})">Sidor</button> `:''}<button onclick="D.P=D.P.filter(x=>x.id!=${p.id});save();draw()">✕</button></td></tr>`).join('')||'<tr><td class="mut">Inga stycken</td></tr>'}</table></div>`}).join('')||'<div class="card empty">Inga böcker ännu.</div>'}
+ <div class="note">Ladda in en bok som PDF och klicka på <b>Välj stycken ur PDF</b> för att bläddra bland sidorna och markera var varje stycke börjar och slutar. Utan PDF kan du lägga in sidnummer för hand.</div>`}
+function addB(){const t=$('bt').value.trim();if(!t)return;const f=$('bf').files[0],id=nid();D.B.push({id,t});save();if(f)upPdf(id,f);else draw()}
+function addP(){const t=$('pt').value.trim(),s=+$('ps').value,e=+$('pe').value||s;if(!t||!s)return;D.P.push({id:nid(),b:+$('pb').value,t,s,e});save();draw()}
+function delB(id){ask('Ta bort boken och dess stycken?',()=>{D.B=D.B.filter(b=>b.id!=id);D.P=D.P.filter(p=>p.b!=id);idbDel(id);delete docs[id];save();draw()})}
+
+/* ---------- Utskrift ---------- */
+function prt(){
+ const list=sorted(day).filter(s=>pl(s).some(x=>x.p));
+ return `${wkbar('')}<div class="tabs">${DAYS.map((d,i)=>`<button class="${i==day?'on':''}" onclick="day=${i};draw()">${d}</button>`).join('')}</div>
+ <h2>Skriv ut ${DAYS[day].toLowerCase()}</h2>
+ <div class="note">Stycken som finns i elevens egen spelbok skrivs inte ut. Övriga stycken skrivs ut.</div>
+ ${list.map(s=>{const on=!cw().off.includes(s.id);const all=pl(s).filter(x=>x.p).map(x=>pc(x.p));const own=all.filter(p=>!needs(s,p));
+ const pgs=all.filter(p=>needs(s,p)).flatMap(p=>{const a=[];for(let i=p.s;i<=p.e;i++)a.push([i,p.b]);return a});
+ return `<div class="card"><label class="row"><input type="checkbox" ${on&&pgs.length?'checked':''} ${pgs.length?'':'disabled'} onchange="cw().off=cw().off.includes(${s.id})?cw().off.filter(x=>x!=${s.id}):[...cw().off,${s.id}];save();draw()" style="width:20px;height:20px">
+ <b>${esc(s.n)}</b><span class="mut">${s.t} · ${pgs.length?pgs.length+' sidor att skriva ut':'inget att skriva ut'}</span></label>
+ ${own.length?`<div class="mut" style="margin-top:6px">I elevens bok (skrivs inte ut): ${own.map(p=>esc(p.t)).join(', ')}</div>`:''}
+ ${on&&pgs.length?`<div class="sheet">${pgs.map(([n,b])=>tile(b,n)).join('')}</div>`:''}</div>`}).join('')
+ ||'<div class="mut">Ingen elev med planerade stycken denna dag.</div>'}
+ <button class="p" onclick="doPrint()">🖨 Skriv ut</button>`}
+
+let dlg=null;
+function ask(msg,fn){dlg={msg,fn};draw()}
+function dlgYes(){const f=dlg.fn;dlg=null;draw();if(f)f()}
+function draw(){$('m').innerHTML={vecka,elever,prof:profil,bib,print:prt}[v]()+(dlg?`<div class="ov"><div class="dl"><p>${esc(dlg.msg)}</p><div class="row" style="justify-content:flex-end"><button class="p" onclick="dlgYes()">${dlg.fn?'Ja, fortsätt':'OK'}</button>${dlg.fn?'<button onclick="dlg=null;draw()">Avbryt</button>':''}</div></div></div>`:'');setTimeout(fillThumbs,0)}
+/* ---------- PDF ---------- */
+const CDN='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('pp-pdf',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const idbSet=async(k,v)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})};
+const idbGet=async k=>{const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
+const idbDel=async k=>{try{const d=await idb();d.transaction('f','readwrite').objectStore('f').delete(k)}catch(e){}};
+let pjs=null;const docs={},th={};
+function loadPdfjs(){return pjs||(pjs=new Promise((res,rej)=>{const s=document.createElement('script');s.src=CDN+'pdf.min.js';
+ s.onload=async()=>{try{const t=await (await fetch(CDN+'pdf.worker.min.js')).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}));res(pdfjsLib)}catch(e){pjs=null;rej(e)}};
+ s.onerror=()=>{pjs=null;rej(new Error('Kunde inte ladda PDF-läsaren. Internet behövs minst första gången.'))};document.head.appendChild(s)}))}
+const getDoc=id=>docs[id]||(docs[id]=(async()=>{const lib=await loadPdfjs();const b=await idbGet(id);if(!b)throw new Error('PDF-filen saknas på den här datorn. Ladda in den igen.');return lib.getDocument({data:await b.arrayBuffer()}).promise})().catch(e=>{delete docs[id];throw e}));
+async function pageImg(id,n,sc){const d=await getDoc(id),p=await d.getPage(n),vp=p.getViewport({scale:sc}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c.toDataURL('image/jpeg',.82)}
+async function thumb(b,n){const k=b+'|'+n;return th[k]||(th[k]=await pageImg(b,n,.6))}
+const hasPdf=b=>{const x=D.B.find(z=>z.id==b);return !!(x&&x.pdf)};
+const tile=(b,n)=>`<div class="pg" title="${esc(bk(b))} s. ${n}">${hasPdf(b)?`<img data-b="${b}" data-n="${n}" ${th[b+'|'+n]?`src="${th[b+'|'+n]}"`:''}>`:`<div><b>${n}</b>${esc(bk(b))}</div>`}<i>${n}</i></div>`;
+let ft=0;
+async function fillThumbs(){const my=++ft,H=innerHeight;
+ const ims=[...document.querySelectorAll('img[data-n]:not([src])')].filter(i=>{if(i.offsetParent===null)return false;const r=i.getBoundingClientRect();return r.top<H*2.5&&r.bottom>-H});
+ for(const im of ims){if(my!=ft)return;try{const u=await thumb(+im.dataset.b,+im.dataset.n);im.src=u}catch(e){if(my==ft){im.removeAttribute('data-n');if(pk&&!pk.err){pk.err=e.message;rpk()}}return}}}
+async function upPdf(id,f){if(!f)return;const b=D.B.find(x=>x.id==id);ask('Läser in "'+f.name+'" …');
+ try{await idbSet(id,f);delete docs[id];Object.keys(th).forEach(k=>{if(k.startsWith(id+'|'))delete th[k]});const d=await getDoc(id);b.n=d.numPages;b.pdf=true;save();dlg=null;draw()}
+ catch(e){ask('Kunde inte läsa PDF-filen: '+e.message)}}
+/* sidväljare */
+let pk=null;
+async function openPk(bid,pid){const b=D.B.find(x=>x.id==bid),p=pid?D.P.find(x=>x.id==pid):null;
+ pk={b:bid,id:pid||0,t:p?p.t:'',s:p?p.s:0,e:p?p.e:0,step:0,z:150,msg:'',err:''};$('pk').hidden=false;document.body.style.overflow='hidden';rpk();
+ try{const d=await getDoc(bid);if(b.n!=d.numPages){b.n=d.numPages;save();rpk()}}catch(e){pk.err=e.message;rpk()}}
+function rpk(){const b=D.B.find(x=>x.id==pk.b),cov=new Set();D.P.filter(p=>p.b==b.id&&p.id!=pk.id).forEach(p=>{for(let i=p.s;i<=p.e;i++)cov.add(i)});
+ $('pk').innerHTML=`<div class="pkh"><b>${esc(b.t)}</b><input id="pkt" placeholder="Stycketitel" value="${esc(pk.t)}" oninput="pk.t=this.value" style="width:260px"><span id="pki" class="mut"></span><span class="grow"></span>
+ <select onchange="pk.z=+this.value;rpk()">${[[110,'Små sidor'],[150,'Medelstora'],[240,'Stora sidor']].map(([z,l])=>`<option value="${z}" ${pk.z==z?'selected':''}>${l}</option>`).join('')}</select>
+ <button class="p" onclick="savePk()">${pk.id?'Spara ändring':'Spara stycke'}</button><button onclick="closePk()">Stäng</button></div>
+ ${pk.err?`<div class="note">${esc(pk.err)}</div>`:''}
+ <div class="note">Klicka på stycket första sida och sedan på dess sista sida. Skriv titeln och spara. Nedtonade sidor ingår redan i andra stycken.</div>
+ <div class="pgrid" style="--z:${pk.z}px">${Array.from({length:b.n||0},(_,i)=>i+1).map(n=>`<div class="pt${cov.has(n)?' cov':''}" data-pn="${n}" onclick="pickPage(${n})"><img data-b="${b.id}" data-n="${n}" ${th[b.id+'|'+n]?`src="${th[b.id+'|'+n]}"`:''}><i>${n}</i></div>`).join('')}</div>`;
+ markPk();setTimeout(fillThumbs,0)}
+function markPk(){document.querySelectorAll('#pk .pt').forEach(e=>{const n=+e.dataset.pn;e.classList.toggle('sel',pk.s>0&&n>=pk.s&&n<=pk.e);e.classList.toggle('st',n==pk.s)});
+ const i=document.getElementById('pki');if(i)i.textContent=pk.msg||(pk.s?'Valda sidor: '+(pk.s==pk.e?pk.s:pk.s+'–'+pk.e)+(pk.step?' (välj sista sidan)':''):'Inga sidor valda')}
+function pickPage(n){pk.msg='';if(pk.step==0){pk.s=pk.e=n;pk.step=1}else{if(n<pk.s){pk.s=pk.e=n}else{pk.e=n;pk.step=0}}markPk()}
+function savePk(){const t=pk.t.trim();if(!t||!pk.s){pk.msg='Ange en titel och välj sidor först.';markPk();return}
+ if(pk.id){const p=D.P.find(x=>x.id==pk.id);p.t=t;p.s=pk.s;p.e=pk.e;save();closePk();return}
+ D.P.push({id:nid(),b:pk.b,t,s:pk.s,e:pk.e});save();const sc=$('pk').scrollTop;pk.msg='Sparade "'+t+'" (s. '+(pk.s==pk.e?pk.s:pk.s+'–'+pk.e)+'). Välj nästa stycke.';pk.t='';pk.s=pk.e=0;pk.step=0;rpk();$('pk').scrollTop=sc;const x=$('pkt');if(x)x.focus()}
+function closePk(){pk=null;$('pk').hidden=true;$('pk').innerHTML='';document.body.style.overflow='';draw()}
+$('pk').addEventListener('scroll',()=>{clearTimeout(window._st);window._st=setTimeout(fillThumbs,150)});
+/* utskrift */
+async function doPrint(){const jobs=[];
+ sorted(day).filter(s=>!cw().off.includes(s.id)).forEach(s=>{const pgs=pl(s).filter(x=>x.p).map(x=>pc(x.p)).filter(p=>needs(s,p)).flatMap(p=>Array.from({length:p.e-p.s+1},(_,i)=>[p.b,p.s+i]));if(pgs.length)jobs.push({s,pgs})});
+ if(!jobs.length){ask('Inget att skriva ut denna dag.');return}
+ ask('Förbereder utskrift …');
+ try{let o='';for(const j of jobs){let first=true;for(const [b,n] of j.pgs){
+  const head=first?`<div class="ph">${esc(j.s.n)} · ${j.s.t} · vecka ${isoW(vw)}</div>`:'';first=false;let img;
+  if(hasPdf(b)){try{img=`<img src="${await pageImg(b,n,2)}">`}catch(e){img=`<p>Kunde inte läsa sida ${n} i ${esc(bk(b))}.</p>`}}else img=`<p>${esc(bk(b))}, s. ${n}: ingen PDF inläst.</p>`;
+  o+=`<div class="pp">${head}${img}</div>`}}
+  $('pa').innerHTML=o;dlg=null;draw();
+  await Promise.all([...$('pa').querySelectorAll('img')].map(i=>i.decode().catch(()=>0)));setTimeout(()=>window.print(),150)}
+ catch(e){ask('Utskriften misslyckades: '+e.message)}}
+/* kopia */
+function expData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='pianoplaneraren-kopia-'+fmt(new Date())+'.json';a.click()}
+function impData(f){if(!f)return;f.text().then(t=>{let x;try{x=JSON.parse(t);if(!x.S||!x.W)throw 0}catch(e){ask('Filen är ingen giltig kopia.');return}
+ ask('Ersätta allt i appen med innehållet i kopian? PDF-filerna ingår inte i kopian och måste laddas in på nytt.',()=>{try{localStorage.setItem('pp',JSON.stringify(x))}catch(e){}location.reload()})})}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+nav();draw();
+</script></body></html>
