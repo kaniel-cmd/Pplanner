@@ -126,7 +126,7 @@ function sorted(d){return D.S.filter(s=>s.d==d).sort((a,b)=>a.t.localeCompare(b.
 function elever(){
  const f=frm;
  const fm=f?`<div class="card"><h2 style="margin-top:0">${f.id?'Ändra lektion':'Ny lektion'}</h2><div class="form">
- <label>Namn<input id="fn" value="${esc(f.n)}" placeholder="Förnamn Efternamn"></label>
+ <label>Beteckning<input id="fn" value="${esc(f.n)}" placeholder="T.ex. A3 eller Mån 15:00"><span style="font-size:13px">Använd en beteckning, inte ett riktigt namn. Nyckeln mellan beteckning och person förvaras utanför appen.</span></label>
  <label>Veckodag<select id="fd">${DAYS.map((d,i)=>`<option value="${i}" ${f.d==i?'selected':''}>${d}</option>`).join('')}</select></label>
  <label>Lektionstid<input id="ft" type="time" value="${f.t}"></label>
  <label>Längd (minuter)<input id="fl" type="number" min="10" step="5" value="${f.l}"></label>
@@ -138,13 +138,17 @@ function elever(){
  <div class="row" style="margin-top:14px"><button class="p" onclick="saveS()">Spara</button><button onclick="frm=null;draw()">Avbryt</button></div></div>`:'';
  return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0" class="grow">Lektioner <span class="badge ok">${D.S.length}</span></h2>
  ${f?'':'<button class="p" onclick="frm={n:\'\',d:0,t:\'15:00\',l:30,m:\'bok\',b:\'\',a:\'\',sk:\'\',k:\'\'};draw()">+ Ny lektion</button>'}</div>${fm}
- ${D.S.length?DAYS.map((d,i)=>{const l=sorted(i);return l.length?`<h2>${d}</h2>`+l.map(s=>`<div class="card row"><div class="grow"><a class="nm" onclick="prof=${s.id};go('prof')">${esc(s.n)}</a>
+ ${D.S.length?DAYS.map((d,i)=>{const l=sorted(i);return l.length?`<h2>${d}</h2>`+l.map(s=>`<div class="card row"><div class="grow"><a class="nm" onclick="prof=${s.id};go('prof')">${esc(s.n)}</a>${looksName(s.n)?' <span class="tag">Ser ut som ett namn</span>':''}
  <span class="mut"> · ${s.t} · ${s.l} min · ${s.m=='lost'?'Lösa papper':s.b?esc(bk(s.b)):'ingen bok vald'}</span>${s.a?`<div class="mut">${esc(s.a)}</div>`:''}</div>
  <select onchange="setSk(${s.id},this.value)" title="Skola"><option value="">Skola</option><option value="gs" ${s.sk=='gs'?'selected':''}>Grundskolan</option><option value="ut" ${s.sk=='ut'?'selected':''}>Utifrån</option></select>${s.sk=='gs'?`<select onchange="setK(${s.id},this.value)" title="Årskurs"><option value="">Åk</option>${[1,2,3,4,5,6,7,8,9].map(k=>`<option value="${k}" ${s.k==k?'selected':''}>Åk ${k}</option>`).join('')}</select>`:''}
  <button onclick="frm={...D.S.find(x=>x.id==${s.id})};draw();scrollTo(0,0)">Ändra</button><button onclick="delS(${s.id})">Ta bort</button></div>`).join(''):''}).join(''):
  (f?'':'<div class="card empty">Inga lektioner ännu.<br>Klicka på <b>+ Ny lektion</b> för att börja.</div>')}`}
 function rd(){return{id:frm.id,n:$('fn').value,d:+$('fd').value,t:$('ft').value,l:+$('fl').value,m:$('fm').value,b:$('fb')?+$('fb').value||'':'',a:$('fa').value,sk:$('fs').value,k:$('fk')?+$('fk').value||'':''}}
+const looksName=n=>{n=String(n||'').trim();return /\d{8,}/.test(n.replace(/[\s-]/g,''))||/^[\p{L}\s'’-]{3,}$/u.test(n)};
 function saveS(){const r=rd();if(!r.n.trim()){$('fn').focus();return}
+ if(looksName(r.n)){frm=r;ask('"'+r.n.trim()+'" ser ut som ett riktigt namn eller personnummer. Använd helst en beteckning. Spara ändå?',()=>doSave(r));return}
+ doSave(r)}
+function doSave(r){
  if(r.id){const i=D.S.findIndex(s=>s.id==r.id);D.S[i]={...D.S[i],...r}}else{r.id=nid();D.S.push(r)}
  frm=null;save();draw()}
 function delS(id){ask('Ta bort lektionen och all planering och historik?',()=>{D.S=D.S.filter(s=>s.id!=id);Object.values(D.W).forEach(w=>delete w.plan[id]);save();draw()})}
@@ -217,7 +221,7 @@ function setK(id,val){D.S.find(x=>x.id==id).k=val?+val:'';save();draw()}
 function profil(){
  if(!D.S.length)return '<div class="card empty">Inga profiler att visa.</div>';
  const s=D.S.find(x=>x.id==prof)||D.S[0],h=hist(s);
- return `<div class="tabs">${D.S.map(x=>`<button class="${x.id==s.id?'on':''}" onclick="prof=${x.id};draw()">${esc(x.n.split(' ')[0])}</button>`).join('')}</div>
+ return `<div class="tabs">${D.S.map(x=>`<button class="${x.id==s.id?'on':''}" onclick="prof=${x.id};draw()">${esc(x.n)}</button>`).join('')}</div>
  <div class="card"><h2 style="margin-top:0">${esc(s.n)}</h2><div class="mut">${DAYS[s.d]} ${s.t} · ${s.l} min · ${s.m=='lost'?'Lösa papper':s.b?'Spelbok: '+esc(bk(s.b)):'ingen bok vald'}${skol(s)?' · '+skol(s):''}</div>${s.a?`<p>${esc(s.a)}</p>`:''}</div>
  <div class="card row"><label class="mut">Skola<br><select onchange="setSk(${s.id},this.value)"><option value="">Ej angivet</option><option value="gs" ${s.sk=='gs'?'selected':''}>Grundskolan</option><option value="ut" ${s.sk=='ut'?'selected':''}>Utifrån</option></select></label>
  ${s.sk=='gs'?`<label class="mut">Årskurs<br><select onchange="setK(${s.id},this.value)"><option value="">Välj årskurs</option>${[1,2,3,4,5,6,7,8,9].map(k=>`<option value="${k}" ${s.k==k?'selected':''}>Årskurs ${k}</option>`).join('')}</select></label>`:''}</div>
