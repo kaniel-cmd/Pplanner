@@ -92,7 +92,7 @@ const needs=(s,p)=>!(s.m=='bok'&&s.b&&p.b==s.b);
 const skol=s=>s.sk=='gs'?'Grundskolan'+(s.k?', åk '+s.k:''):s.sk=='ut'?'Utifrån':'';
 const pg=p=>p.s==p.e?'s. '+p.s:'s. '+p.s+'–'+p.e;
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function nav(){$('nav').innerHTML=[['vecka','Veckovy'],['elever','Elever'],['prof','Elevprofil'],['bib','Notbibliotek'],['print','Utskrift']].map(([k,l])=>`<button class="${v==k?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}
+function nav(){$('nav').innerHTML=[['vecka','Veckovy'],['elever','Lektioner'],['prof','Profiler'],['bib','Notbibliotek'],['print','Utskrift']].map(([k,l])=>`<button class="${v==k?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}
 function go(k){v=k;opn=null;frm=null;q='';nav();draw()}
 function sorted(d){return D.S.filter(s=>s.d==d).sort((a,b)=>a.t.localeCompare(b.t))}
 
@@ -100,7 +100,7 @@ function sorted(d){return D.S.filter(s=>s.d==d).sort((a,b)=>a.t.localeCompare(b.
 function elever(){
  const f=frm;
  const fm=f?`<div class="card"><h2 style="margin-top:0">${f.id?'Ändra elev':'Lägg till elev'}</h2><div class="form">
- <label>Namn<input id="fn" value="${esc(f.n)}" placeholder="Förnamn Efternamn"></label>
+ <label>Beteckning<input id="fn" value="${esc(f.n)}" placeholder="t.ex. Elev 1"></label>
  <label>Veckodag<select id="fd">${DAYS.map((d,i)=>`<option value="${i}" ${f.d==i?'selected':''}>${d}</option>`).join('')}</select></label>
  <label>Lektionstid<input id="ft" type="time" value="${f.t}"></label>
  <label>Längd (minuter)<input id="fl" type="number" min="10" step="5" value="${f.l}"></label>
@@ -110,7 +110,7 @@ function elever(){
  ${f.m=='bok'?`<label>Bok<select id="fb"><option value="">(ingen vald)</option>${D.B.map(b=>`<option value="${b.id}" ${f.b==b.id?'selected':''}>${esc(b.t)}</option>`).join('')}</select></label>`:''}
  <label class="full">Anteckningar<textarea id="fa" rows="2">${esc(f.a)}</textarea></label></div>
  <div class="row" style="margin-top:14px"><button class="p" onclick="saveS()">Spara</button><button onclick="frm=null;draw()">Avbryt</button></div></div>`:'';
- return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0" class="grow">Elever <span class="badge ok">${D.S.length}</span></h2>
+ return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0" class="grow">Lektioner <span class="badge ok">${D.S.length}</span></h2>
  ${f?'':'<button class="p" onclick="frm={n:\'\',d:0,t:\'15:00\',l:30,m:\'bok\',b:\'\',a:\'\',sk:\'\',k:\'\'};draw()">+ Lägg till elev</button>'}</div>${fm}
  ${D.S.length?DAYS.map((d,i)=>{const l=sorted(i);return l.length?`<h2>${d}</h2>`+l.map(s=>`<div class="card row"><div class="grow"><a class="nm" onclick="prof=${s.id};go('prof')">${esc(s.n)}</a>
  <span class="mut"> · ${s.t} · ${s.l} min · ${s.m=='lost'?'Lösa papper':s.b?esc(bk(s.b)):'ingen bok vald'}</span>${s.a?`<div class="mut">${esc(s.a)}</div>`:''}</div>
@@ -191,7 +191,7 @@ function setK(id,val){D.S.find(x=>x.id==id).k=val?+val:'';save();draw()}
 function profil(){
  if(!D.S.length)return '<div class="card empty">Inga elever att visa.</div>';
  const s=D.S.find(x=>x.id==prof)||D.S[0],h=hist(s);
- return `<div class="tabs">${D.S.map(x=>`<button class="${x.id==s.id?'on':''}" onclick="prof=${x.id};draw()">${esc(x.n.split(' ')[0])}</button>`).join('')}</div>
+ return `<div class="tabs">${D.S.map(x=>`<button class="${x.id==s.id?'on':''}" onclick="prof=${x.id};draw()">${esc(x.n)}</button>`).join('')}</div>
  <div class="card"><h2 style="margin-top:0">${esc(s.n)}</h2><div class="mut">${DAYS[s.d]} ${s.t} · ${s.l} min · ${s.m=='lost'?'Lösa papper':s.b?'Spelbok: '+esc(bk(s.b)):'ingen bok vald'}${skol(s)?' · '+skol(s):''}</div>${s.a?`<p>${esc(s.a)}</p>`:''}</div>
  <div class="card row"><label class="mut">Skola<br><select onchange="setSk(${s.id},this.value)"><option value="">Ej angivet</option><option value="gs" ${s.sk=='gs'?'selected':''}>Grundskolan</option><option value="ut" ${s.sk=='ut'?'selected':''}>Utifrån</option></select></label>
  ${s.sk=='gs'?`<label class="mut">Årskurs<br><select onchange="setK(${s.id},this.value)"><option value="">Välj årskurs</option>${[1,2,3,4,5,6,7,8,9].map(k=>`<option value="${k}" ${s.k==k?'selected':''}>Årskurs ${k}</option>`).join('')}</select></label>`:''}</div>
@@ -243,7 +243,7 @@ const idbGet=async k=>{const d=await idb();return new Promise((res,rej)=>{const 
 const idbDel=async k=>{try{const d=await idb();d.transaction('f','readwrite').objectStore('f').delete(k)}catch(e){}};
 let pjs=null;const docs={},th={};
 function loadPdfjs(){return pjs||(pjs=new Promise((res,rej)=>{const s=document.createElement('script');s.src=CDN+'pdf.min.js';
- s.onload=async()=>{try{const t=await (await fetch(CDN+'pdf.worker.min.js')).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}));res(pdfjsLib)}catch(e){pjs=null;rej(e)}};
+ s.onload=async()=>{try{const t=await (await fetch(CDN+'pdf.worker.min.js')).text();const w=document.createElement('script');w.textContent=t;document.head.appendChild(w);pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+'pdf.worker.min.js';if(!(window.pdfjsWorker&&window.pdfjsWorker.WorkerMessageHandler))throw new Error('Kunde inte starta PDF-läsaren.');res(pdfjsLib)}catch(e){pjs=null;rej(e)}};
  s.onerror=()=>{pjs=null;rej(new Error('Kunde inte ladda PDF-läsaren. Internet behövs minst första gången.'))};document.head.appendChild(s)}))}
 const getDoc=id=>docs[id]||(docs[id]=(async()=>{const lib=await loadPdfjs();const b=await idbGet(id);if(!b)throw new Error('PDF-filen saknas på den här datorn. Ladda in den igen.');return lib.getDocument({data:await b.arrayBuffer()}).promise})().catch(e=>{delete docs[id];throw e}));
 async function pageImg(id,n,sc){const d=await getDoc(id),p=await d.getPage(n),vp=p.getViewport({scale:sc}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c.toDataURL('image/jpeg',.82)}
