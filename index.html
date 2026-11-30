@@ -59,6 +59,7 @@ th{color:var(--mut);font-size:14px}
 .pg{width:92px;height:128px;background:#fff;color:#555;border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;text-align:center;font-size:12px;box-shadow:0 1px 4px #0002}
 .pg b{display:block;font-size:20px;color:#222}
 .mob,.ic,.sl{display:none}
+.wkn{flex-wrap:nowrap}.wkt{display:contents}
 html{-webkit-text-size-adjust:100%}
 button,a,select,input,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mm{position:relative;margin-left:auto}
@@ -67,6 +68,7 @@ button,a,select,input,label,summary{touch-action:manipulation;-webkit-tap-highli
 .mm div{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px;min-width:190px;z-index:30;box-shadow:0 6px 20px #0003}
 @media(max-width:700px){
 body{font-size:16px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.wkn{flex:1 1 100%;justify-content:space-between}.wkn button{flex:none}.wkt{display:block;flex:1;text-align:center;min-width:0}.wkt h2{margin:0}.wkt .mut{font-size:14px}.wkt .badge{margin-left:6px}
 .mob{display:block}.ic,.sl{display:block}.lb{display:none}.mm summary{display:flex}
 .dsk{display:none!important}
 header{position:sticky;top:0;z-index:6;padding:8px 12px;gap:8px;flex-wrap:nowrap}
@@ -217,7 +219,7 @@ function newWeek(){ask('Påbörja vecka '+isoW(addW(D.cur,1))+'? Vecka '+isoW(D.
 function gw(n){const k=addW(vw,n),ks=Object.keys(D.W).sort(),mn=ks[0]&&ks[0]<D.cur?ks[0]:D.cur;if(k>addW(D.cur,4)||k<mn)return;vw=k;unl=false;opn=null;draw()}
 function wkbar(extra){const r=rel(),keys=Object.keys(D.W).sort(),mn=keys[0]&&keys[0]<D.cur?keys[0]:D.cur,mx=addW(D.cur,4);
  const a=pd(vw),b=pd(vw);b.setDate(b.getDate()+6);const f=d=>d.toLocaleDateString('sv-SE',{day:'numeric',month:'short'});
- return `<div class="row" style="margin-bottom:10px"><button ${vw<=mn?'disabled':''} onclick="gw(-1)" title="Föregående vecka">◀</button><h2 style="margin:0">Vecka ${isoW(vw)}</h2><span class="mut">${f(a)}–${f(b)}</span><span class="badge ${r==0?'ok':''}">${r<0?'Tidigare':r>0?'Kommande':'Nuvarande'}</span><button ${vw>=mx?'disabled':''} onclick="gw(1)" title="Nästa vecka">▶</button>${r?'<button onclick="vw=D.cur;unl=false;opn=null;draw()">Till nuvarande vecka</button>':''}<span class="grow"></span>${extra||''}</div>`}
+ return `<div class="row" style="margin-bottom:10px"><div class="row wkn"><button ${vw<=mn?'disabled':''} onclick="gw(-1)" title="Föregående vecka">◀</button><span class="wkt"><h2 style="margin:0">Vecka ${isoW(vw)}</h2><span class="mut">${f(a)}–${f(b)}</span><span class="badge ${r==0?'ok':''}">${r<0?'Tidigare':r>0?'Kommande':'Nuvarande'}</span></span><button ${vw>=mx?'disabled':''} onclick="gw(1)" title="Nästa vecka">▶</button></div>${r?'<button onclick="vw=D.cur;unl=false;opn=null;draw()">Till nuvarande vecka</button>':''}<span class="grow"></span>${extra||''}</div>`}
 function vecka(){
  if(!AS().length)return `<div class="card empty"><p>Här visas veckans lektioner.</p><button class="p" onclick="go('elever')">Lägg till din första elev</button></div>`;
  const r=rel(),m=mode(day),list=sorted(day),num=new Map(list.map((s,i)=>[s.id,i+1]));
