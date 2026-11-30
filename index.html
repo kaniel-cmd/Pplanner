@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="sv"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianoplan"><meta name="theme-color" content="#2f5d62"><meta name="format-detection" content="telephone=no">
 <title>Pianoplaneraren (prototyp)</title>
 <style>
 :root{--bg:#f6f3ee;--card:#fff;--ink:#23201c;--mut:#6d665d;--line:#e3ddd3;--acc:#2f5d62;--accbg:#dfeceb;--ok:#2e7d4f;--okbg:#e2f1e8;--warn:#a65a00;--warnbg:#fbeeda;color-scheme:light}
@@ -57,9 +58,39 @@ th{color:var(--mut);font-size:14px}
 .sheet{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .pg{width:92px;height:128px;background:#fff;color:#555;border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;text-align:center;font-size:12px;box-shadow:0 1px 4px #0002}
 .pg b{display:block;font-size:20px;color:#222}
-@media(max-width:700px){body{font-size:16px}header{padding:10px 12px;gap:8px}header h1{font-size:19px;margin:0}main{padding:12px}.dsk{display:none!important}button,select,input:not([type=checkbox]){min-height:40px}.card{padding:12px}.row{gap:8px}}
+.mob,.ic,.sl{display:none}
+html{-webkit-text-size-adjust:100%}
+button,a,select,input,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mm{position:relative;margin-left:auto}
+.mm summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;align-items:center}
+.mm summary::-webkit-details-marker{display:none}
+.mm div{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px;min-width:190px;z-index:30;box-shadow:0 6px 20px #0003}
+@media(max-width:700px){
+body{font-size:16px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.mob{display:block}.ic,.sl{display:block}.lb{display:none}.mm summary{display:flex}
+.dsk{display:none!important}
+header{position:sticky;top:0;z-index:6;padding:8px 12px;gap:8px;flex-wrap:nowrap}
+header h1{font-size:19px;margin:0}
+header nav{position:fixed;left:0;right:0;bottom:0;z-index:7;flex-wrap:nowrap;gap:0;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+header nav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:4px 2px;font-size:11px;line-height:1.25;color:var(--mut);min-height:50px}
+header nav button.on{background:var(--accbg);color:var(--acc)}
+nav .ic{font-size:20px;line-height:1.2}
+main{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+h2{font-size:19px}
+button,select,input:not([type=checkbox]){min-height:44px}
+select,input,textarea{font-size:16px}
+.card{padding:12px}.row{gap:8px}
+.tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none}
+.form{grid-template-columns:1fr}
+.chip>.row{flex:1 1 100%;margin-left:0!important}
+.res{padding:12px 10px;flex-wrap:wrap}
+.panel{position:fixed;inset:0;z-index:15;margin:0;border:0;border-radius:0;background:var(--bg);overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+td,th{padding:8px 4px}
+}
 </style></head><body>
-<header><h1>🎹 Pianoplaneraren</h1><nav id="nav"></nav><span class="row" style="margin-left:auto"><button onclick="expData()" title="Spara en säkerhetskopia av elever, planering och katalog">Spara kopia</button><label class="btn">Läs in kopia<input type="file" accept=".json" hidden onchange="impData(this.files[0])"></label></span></header>
+<header><h1>🎹 Pianoplaneraren</h1><nav id="nav"></nav><span class="row dsk" style="margin-left:auto"><button onclick="expData()" title="Spara en säkerhetskopia av elever, planering och katalog">Spara kopia</button><label class="btn">Läs in kopia<input type="file" accept=".json" hidden onchange="impData(this.files[0])"></label></span><details class="mm mob"><summary>💾 Kopia</summary><div><button onclick="expData()">Spara kopia</button><label class="btn">Läs in kopia<input type="file" accept=".json,application/json" hidden onchange="impData(this.files[0])"></label></div></details></header>
 <main id="m"></main>
 <div id="pk" class="pkw" hidden></div>
 <div id="pa"></div>
@@ -97,8 +128,8 @@ const needs=(s,p)=>!(s.m=='bok'&&(s.bs||[]).includes(p.b));
 const skol=s=>s.sk=='gs'?'Grundskolan'+(s.k?', åk '+s.k:''):s.sk=='ut'?'Utifrån':'';
 const pg=p=>p.s==p.e?'s. '+p.s:'s. '+p.s+'–'+p.e;
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function nav(){$('nav').innerHTML=[['vecka','Veckovy'],['veckor','Veckor'],['elever','Elever'],['prof','Elevprofil'],['bib','Notbibliotek'],['print','Utskrift']].map(([k,l])=>`<button class="${v==k?'on':''}${k=='bib'||k=='print'?' dsk':''}" onclick="go('${k}')">${l}</button>`).join('')}
-function go(k){v=k;opn=null;frm=null;rb=null;te=null;q='';nav();draw()}
+function nav(){$('nav').innerHTML=[['vecka','Veckovy','📅','Vecka'],['veckor','Veckor','🗓️','Veckor'],['elever','Elever','👥','Elever'],['prof','Elevprofil','👤','Profil'],['bib','Notbibliotek','📚','Noter'],['print','Utskrift','🖨️','Utskrift']].map(([k,l,i,t])=>`<button class="${v==k?'on':''}" onclick="go('${k}')"><span class="ic">${i}</span><span class="lb">${l}</span><span class="sl">${t}</span></button>`).join('')}
+function go(k){v=k;opn=null;frm=null;rb=null;te=null;q='';nav();draw();scrollTo(0,0)}
 function sorted(d){return D.S.filter(s=>s.d==d&&!s.ar).sort((a,b)=>a.t.localeCompare(b.t))}
 
 /* ---------- Elever ---------- */
@@ -164,7 +195,7 @@ function noteUI(s,m){const t=nt(vw,s.id);if(cw().nl.includes(s.id))return '';
 function setNote(sid,val){const w=cw();(w.note||(w.note={}))[sid]=val.trim();save()}
 function panel(s){
  const r=D.P.filter(p=>!q||(p.t+bk(p.b)).toLowerCase().includes(q.toLowerCase())),h=hist(s);
- return `<div class="panel"><input class="w" id="q" placeholder="Sök stycke eller bok …" value="${esc(q)}" oninput="q=this.value;keep()">
+ return `<div class="panel"><button class="mob" style="width:100%;margin-bottom:8px" onclick="opn=null;draw()">Stäng ✕</button><input class="w" id="q" placeholder="Sök stycke eller bok …" value="${esc(q)}" oninput="q=this.value;keep()">
  <div style="margin-top:8px">${r.map(p=>{const pp=h.find(x=>x.p==p.id);
  return `<div class="res" onclick="add(${s.id},${p.id},${pp?1:0})"><span>${esc(p.t)} <span class="mut">${esc(bk(p.b))}, ${pg(p)}</span></span>
  ${warn==p.id?'<span class="tag">Redan spelat – klicka igen för att lägga till</span>':pp?`<span class="tag">Spelat ${pp.d}</span>`:''}</div>`}).join('')||`<div class="mut">${D.P.length?'Inga träffar':'Notbiblioteket är tomt – lägg till stycken under Notbibliotek.'}</div>`}</div>
@@ -212,8 +243,8 @@ function veckor(){const ks=Object.keys(D.W).sort(),mn=ks[0]&&ks[0]<D.cur?ks[0]:D
   pn=ls.filter(s=>(w.plan[s.id]||[]).length).length,ck=ls.filter(s=>(w.plan[s.id]||[]).length&&w.plan[s.id].every(x=>x.st!='Planerat')).length,
   hang=k<D.cur&&ls.some(s=>(w.plan[s.id]||[]).some(x=>x.st=='Planerat'));
   const a=pd(k),b=pd(k);b.setDate(b.getDate()+6);const f=d=>d.toLocaleDateString('sv-SE',{day:'numeric',month:'short'});
-  rows.push(`<tr><td><b>v. ${isoW(k)}</b>${k==D.cur?' <span class="badge ok">nu</span>':''}</td><td class="mut">${f(a)}–${f(b)}</td><td>${pn} av ${ls.length}</td><td>${ck}</td><td>${act.length-ls.length}</td><td>${hang?'<span class="tag">Ej avbockat</span>':''}</td><td style="text-align:right"><button onclick="vw='${k}';unl=false;day=0;go('vecka')">Visa</button></td></tr>`)}
- return `<h2 style="margin-top:0">Veckor</h2><div class="note">Överblick över alla veckor, nyast överst. Planerade = elever med minst ett stycke. Avbockade = elever där allt markerats Spelat eller Fortsätter.</div><div class="card" style="overflow-x:auto"><table><tr><th>Vecka</th><th>Datum</th><th>Planerade</th><th>Avbockade</th><th>Lediga</th><th></th><th></th></tr>${rows.join('')}</table></div>`}
+  rows.push(`<tr><td><b>v. ${isoW(k)}</b>${k==D.cur?' <span class="badge ok">nu</span>':''}<div class="mob mut">${f(a)}–${f(b)}</div></td><td class="mut dsk">${f(a)}–${f(b)}</td><td>${pn} av ${ls.length}</td><td>${ck}</td><td class="dsk">${act.length-ls.length}</td><td>${hang?'<span class="tag">Ej avbockat</span>':''}</td><td style="text-align:right"><button onclick="vw='${k}';unl=false;day=0;go('vecka')">Visa</button></td></tr>`)}
+ return `<h2 style="margin-top:0">Veckor</h2><div class="note">Överblick över alla veckor, nyast överst. Planerade = elever med minst ett stycke. Avbockade = elever där allt markerats Spelat eller Fortsätter.</div><div class="card" style="overflow-x:auto"><table><tr><th>Vecka</th><th class="dsk">Datum</th><th>Planerade</th><th>Avbockade</th><th class="dsk">Lediga</th><th></th><th></th></tr>${rows.join('')}</table></div>`}
 /* ---------- Elevprofil ---------- */
 function setSk(id,val){const s=D.S.find(x=>x.id==id);s.sk=val;if(val!='gs')s.k='';save();draw()}
 function setK(id,val){D.S.find(x=>x.id==id).k=val?+val:'';save();draw()}
@@ -232,15 +263,15 @@ function profil(){
 
 /* ---------- Notbibliotek ---------- */
 function bib(){
- return `<div class="card"><h2 style="margin-top:0">Lägg till bok</h2><div class="row"><input id="bt" class="grow" placeholder="Boktitel"><label class="btn">PDF: <input type="file" id="bf" accept="application/pdf" style="max-width:190px"></label><button class="p" onclick="addB()">Lägg till bok</button></div><div class="mut" style="margin-top:6px">Du kan ladda in boken som PDF nu eller senare. PDF:en sparas bara på din dator.</div></div>
+ return `<div class="card"><h2 style="margin-top:0">Lägg till bok</h2><div class="row"><input id="bt" class="grow" placeholder="Boktitel"><label class="btn dsk">PDF: <input type="file" id="bf" accept="application/pdf" style="max-width:190px"></label><button class="p" onclick="addB()">Lägg till bok</button></div><div class="mut dsk" style="margin-top:6px">Du kan ladda in boken som PDF nu eller senare. PDF:en sparas bara på din dator.</div></div>
  ${D.B.length?`<div class="card"><h2 style="margin-top:0">Lägg till stycke</h2><div class="form">
  <label>Bok<select id="pb">${D.B.map(b=>`<option value="${b.id}">${esc(b.t)}</option>`).join('')}</select></label>
  <label>Titel<input id="pt"></label><label>Första sida<input id="ps" type="number" min="1"></label><label>Sista sida<input id="pe" type="number" min="1"></label></div>
  <button class="p" style="margin-top:12px" onclick="addP()">Lägg till stycke</button></div>`:''}
  <input class="w" placeholder="Sök i notbiblioteket …" value="${esc(q)}" oninput="q=this.value;keep()">
  ${D.B.map(b=>{const r=D.P.filter(p=>p.b==b.id&&(!q||(p.t+b.t).toLowerCase().includes(q.toLowerCase())));
- return `<h2 class="row">${rb==b.id?`<input id="rbn" value="${esc(b.t)}" onkeydown="if(event.key==='Enter')saveRb(${b.id})"><button class="p" onclick="saveRb(${b.id})">Spara namn</button><button onclick="rb=null;draw()">Avbryt</button>`:esc(b.t)} <span class="mut">${b.pdf?b.n+' sidor':'ingen PDF'}</span>${b.pdf?`<button class="p" onclick="openPk(${b.id},0)">Välj stycken ur PDF</button>`:''}<label class="btn">${b.pdf?'Byt PDF':'Ladda in PDF'}<input type="file" accept="application/pdf" hidden onchange="upPdf(${b.id},this.files[0])"></label>${rb==b.id?'':`<button onclick="rb=${b.id};draw();setTimeout(()=>{const e=$('rbn');if(e){e.focus();e.select()}},0)">Byt namn</button>`}<button onclick="delB(${b.id})">Ta bort bok</button></h2><div class="card"><table>${r.map(p=>`<tr><td>${esc(p.t)}</td><td class="mut">${pg(p)}</td><td style="text-align:right">${b.pdf?`<button onclick="openPk(${b.id},${p.id})">Sidor</button> `:''}<button onclick="D.P=D.P.filter(x=>x.id!=${p.id});save();draw()">✕</button></td></tr>`).join('')||'<tr><td class="mut">Inga stycken</td></tr>'}</table></div>`}).join('')||'<div class="card empty">Inga böcker ännu.</div>'}
- <div class="note">Ladda in en bok som PDF och klicka på <b>Välj stycken ur PDF</b> för att bläddra bland sidorna och markera var varje stycke börjar och slutar. Utan PDF kan du lägga in sidnummer för hand.</div>`}
+ return `<h2 class="row">${rb==b.id?`<input id="rbn" value="${esc(b.t)}" onkeydown="if(event.key==='Enter')saveRb(${b.id})"><button class="p" onclick="saveRb(${b.id})">Spara namn</button><button onclick="rb=null;draw()">Avbryt</button>`:esc(b.t)} <span class="mut dsk">${b.pdf?b.n+' sidor':'ingen PDF'}</span>${b.pdf?`<button class="p dsk" onclick="openPk(${b.id},0)">Välj stycken ur PDF</button>`:''}<label class="btn dsk">${b.pdf?'Byt PDF':'Ladda in PDF'}<input type="file" accept="application/pdf" hidden onchange="upPdf(${b.id},this.files[0])"></label>${rb==b.id?'':`<button onclick="rb=${b.id};draw();setTimeout(()=>{const e=$('rbn');if(e){e.focus();e.select()}},0)">Byt namn</button>`}<button onclick="delB(${b.id})">Ta bort bok</button></h2><div class="card"><table>${r.map(p=>`<tr><td>${esc(p.t)}</td><td class="mut">${pg(p)}</td><td style="text-align:right">${b.pdf?`<button class="dsk" onclick="openPk(${b.id},${p.id})">Sidor</button> `:''}<button onclick="D.P=D.P.filter(x=>x.id!=${p.id});save();draw()">✕</button></td></tr>`).join('')||'<tr><td class="mut">Inga stycken</td></tr>'}</table></div>`}).join('')||'<div class="card empty">Inga böcker ännu.</div>'}
+ <div class="note mob">Här lägger du in böcker och stycken med sidnummer för hand. PDF-sidor och utskrift hanteras från datorn.</div><div class="note dsk">Ladda in en bok som PDF och klicka på <b>Välj stycken ur PDF</b> för att bläddra bland sidorna och markera var varje stycke börjar och slutar. Utan PDF kan du lägga in sidnummer för hand.</div>`}
 function addB(){const t=$('bt').value.trim();if(!t)return;const f=$('bf').files[0],id=nid();D.B.push({id,t});save();if(f)upPdf(id,f);else draw()}
 function addP(){const t=$('pt').value.trim(),s=+$('ps').value,e=+$('pe').value||s;if(!t||!s)return;D.P.push({id:nid(),b:+$('pb').value,t,s,e});save();draw()}
 function saveRb(id){const t=$('rbn').value.trim();if(!t)return;D.B.find(b=>b.id==id).t=t;rb=null;save();draw()}
@@ -251,15 +282,16 @@ function prt(){
  const list=sorted(day).filter(s=>pl(s).some(x=>x.p)&&!cw().nl.includes(s.id));
  return `${wkbar('')}<div class="tabs">${DAYS.map((d,i)=>`<button class="${i==day?'on':''}" onclick="day=${i};draw()">${d}</button>`).join('')}</div>
  <h2>Skriv ut ${DAYS[day].toLowerCase()}</h2>
- <div class="note">Stycken som finns i elevens egen spelbok skrivs inte ut. Övriga stycken skrivs ut.</div>
+ <div class="note dsk">Stycken som finns i elevens egen spelbok skrivs inte ut. Övriga stycken skrivs ut.</div><div class="note mob">Själva utskriften görs från datorn. Här ser du vilka sidor varje elev ska ha.</div>
  ${list.map(s=>{const on=!cw().off.includes(s.id);const all=pl(s).filter(x=>x.p).map(x=>pc(x.p));const own=all.filter(p=>!needs(s,p));
  const pgs=all.filter(p=>needs(s,p)).flatMap(p=>{const a=[];for(let i=p.s;i<=p.e;i++)a.push([i,p.b]);return a});
  return `<div class="card"><label class="row"><input type="checkbox" ${on&&pgs.length?'checked':''} ${pgs.length?'':'disabled'} onchange="cw().off=cw().off.includes(${s.id})?cw().off.filter(x=>x!=${s.id}):[...cw().off,${s.id}];save();draw()" style="width:20px;height:20px">
  <b>${esc(s.n)}</b><span class="mut">${s.t} · ${pgs.length?pgs.length+' sidor att skriva ut':'inget att skriva ut'}</span></label>
  ${own.length?`<div class="mut" style="margin-top:6px">I elevens bok (skrivs inte ut): ${own.map(p=>esc(p.t)).join(', ')}</div>`:''}
- ${on&&pgs.length?`<div class="sheet">${pgs.map(([n,b])=>tile(b,n)).join('')}</div>`:''}</div>`}).join('')
+ ${pgs.length?`<div class="mob mut" style="margin-top:6px">${all.filter(p=>needs(s,p)).map(p=>esc(bk(p.b))+', '+pg(p)+' – '+esc(p.t)).join('<br>')}</div>`:''}
+ ${on&&pgs.length?`<div class="sheet dsk">${pgs.map(([n,b])=>tile(b,n)).join('')}</div>`:''}</div>`}).join('')
  ||'<div class="mut">Ingen elev med planerade stycken denna dag.</div>'}
- <button class="p" onclick="doPrint()">🖨 Skriv ut</button>`}
+ <button class="p dsk" onclick="doPrint()">🖨 Skriv ut</button>`}
 
 let dlg=null;
 function ask(msg,fn){dlg={msg,fn};draw()}
@@ -326,5 +358,6 @@ function impData(f){if(!f)return;f.text().then(t=>{let x;try{x=JSON.parse(t);if(
  ask('Ersätta allt i appen med innehållet i kopian? PDF-filerna ingår inte i kopian och måste laddas in på nytt.',()=>{try{localStorage.setItem('pp',JSON.stringify(x))}catch(e){}location.reload()})})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
+try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#2f5d62';x.fillRect(0,0,180,180);x.font='110px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('🎹',90,98);const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.appendChild(l)}catch(e){}
 nav();draw();
 </script></body></html>
