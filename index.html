@@ -195,13 +195,16 @@ function noteUI(s,m){const t=nt(vw,s.id);if(cw().nl.includes(s.id))return '';
  if(m=='done')return t?`<div class="mut" style="margin-top:8px">📝 ${esc(t)}</div>`:'';
  return `<input class="w" style="margin-top:8px" placeholder="Anteckning om lektionen (inga känsliga uppgifter) …" value="${esc(t)}" onchange="setNote(${s.id},this.value)">`}
 function setNote(sid,val){const w=cw();(w.note||(w.note={}))[sid]=val.trim();save()}
-function panel(s){
+function resHtml(s){
  const r=D.P.filter(p=>!q||(p.t+bk(p.b)).toLowerCase().includes(q.toLowerCase())),h=hist(s);
- return `<div class="panel"><button class="mob" style="width:100%;margin-bottom:8px" onclick="opn=null;draw()">Stäng ✕</button><input class="w" id="q" placeholder="Sök stycke eller bok …" value="${esc(q)}" oninput="q=this.value;keep()">
- <div style="margin-top:8px">${r.map(p=>{const pp=h.find(x=>x.p==p.id);
+ return r.map(p=>{const pp=h.find(x=>x.p==p.id);
  return `<div class="res" onclick="add(${s.id},${p.id},${pp?1:0})"><span>${esc(p.t)} <span class="mut">${esc(bk(p.b))}, ${pg(p)}</span></span>
- ${warn==p.id?'<span class="tag">Redan spelat – klicka igen för att lägga till</span>':pp?`<span class="tag">Spelat ${pp.d}</span>`:''}</div>`}).join('')||`<div class="mut">${D.P.length?'Inga träffar':'Notbiblioteket är tomt – lägg till stycken under Notbibliotek.'}</div>`}</div>
- ${q.trim()?`<button style="margin-top:8px" onclick="addFree(${s.id})">+ Lägg till "${esc(q)}" som fri text</button>`:''}</div>`}
+ ${warn==p.id?'<span class="tag">Redan spelat – klicka igen för att lägga till</span>':pp?`<span class="tag">Spelat ${pp.d}</span>`:''}</div>`}).join('')||`<div class="mut">${D.P.length?'Inga träffar':'Notbiblioteket är tomt – lägg till stycken under Notbibliotek.'}</div>`}
+function freeHtml(s){return q.trim()?`<button style="margin-top:8px" onclick="addFree(${s.id})">+ Lägg till "${esc(q)}" som fri text</button>`:''}
+function panel(s){
+ return `<div class="panel"><button class="mob" style="width:100%;margin-bottom:8px" onclick="opn=null;draw()">Stäng ✕</button><input class="w" id="q" placeholder="Sök stycke eller bok …" value="${esc(q)}" oninput="q=this.value;updRes()">
+ <div id="rs" style="margin-top:8px">${resHtml(s)}</div><div id="fr">${freeHtml(s)}</div></div>`}
+function updRes(){const s=D.S.find(x=>x.id==opn);if(!s)return;const a=$('rs'),b=$('fr');if(a)a.innerHTML=resHtml(s);if(b)b.innerHTML=freeHtml(s)}
 function keep(){draw();const e=$('q');if(e){e.focus();e.setSelectionRange(q.length,q.length)}}
 function nlTog(id){cw().nl=cw().nl.includes(id)?cw().nl.filter(x=>x!=id):[...cw().nl,id];save();draw()}
 function add(sid,pid,played){if(played&&warn!=pid){warn=pid;draw();return}warn=null;pl({id:sid}).push({p:pid,st:'Planerat'});save();draw()}
@@ -270,10 +273,13 @@ function bib(){
  <label>Bok<select id="pb">${D.B.map(b=>`<option value="${b.id}">${esc(b.t)}</option>`).join('')}</select></label>
  <label>Titel<input id="pt"></label><label>Första sida<input id="ps" type="number" min="1"></label><label>Sista sida<input id="pe" type="number" min="1"></label></div>
  <button class="p" style="margin-top:12px" onclick="addP()">Lägg till stycke</button></div>`:''}
- <input class="w" placeholder="Sök i notbiblioteket …" value="${esc(q)}" oninput="q=this.value;keep()">
- ${D.B.map(b=>{const r=D.P.filter(p=>p.b==b.id&&(!q||(p.t+b.t).toLowerCase().includes(q.toLowerCase())));
- return `<h2 class="row">${rb==b.id?`<input id="rbn" value="${esc(b.t)}" onkeydown="if(event.key==='Enter')saveRb(${b.id})"><button class="p" onclick="saveRb(${b.id})">Spara namn</button><button onclick="rb=null;draw()">Avbryt</button>`:esc(b.t)} <span class="mut dsk">${b.pdf?b.n+' sidor':'ingen PDF'}</span>${b.pdf?`<button class="p dsk" onclick="openPk(${b.id},0)">Välj stycken ur PDF</button>`:''}<label class="btn dsk">${b.pdf?'Byt PDF':'Ladda in PDF'}<input type="file" accept="application/pdf" hidden onchange="upPdf(${b.id},this.files[0])"></label>${rb==b.id?'':`<button onclick="rb=${b.id};draw();setTimeout(()=>{const e=$('rbn');if(e){e.focus();e.select()}},0)">Byt namn</button>`}<button onclick="delB(${b.id})">Ta bort bok</button></h2><div class="card"><table>${r.map(p=>`<tr><td>${esc(p.t)}</td><td class="mut">${pg(p)}</td><td style="text-align:right">${b.pdf?`<button class="dsk" onclick="openPk(${b.id},${p.id})">Sidor</button> `:''}<button onclick="D.P=D.P.filter(x=>x.id!=${p.id});save();draw()">✕</button></td></tr>`).join('')||'<tr><td class="mut">Inga stycken</td></tr>'}</table></div>`}).join('')||'<div class="card empty">Inga böcker ännu.</div>'}
+ <input class="w" placeholder="Sök i notbiblioteket …" value="${esc(q)}" oninput="q=this.value;updBib()">
+ <div id="bl">${bibList()}</div>
  <div class="note mob">Här lägger du in böcker och stycken med sidnummer för hand. PDF-sidor och utskrift hanteras från datorn.</div><div class="note dsk">Ladda in en bok som PDF och klicka på <b>Välj stycken ur PDF</b> för att bläddra bland sidorna och markera var varje stycke börjar och slutar. Utan PDF kan du lägga in sidnummer för hand.</div>`}
+function updBib(){const e=$('bl');if(e)e.innerHTML=bibList()}
+function bibList(){
+ return `${D.B.map(b=>{const r=D.P.filter(p=>p.b==b.id&&(!q||(p.t+b.t).toLowerCase().includes(q.toLowerCase())));
+ return `<h2 class="row">${rb==b.id?`<input id="rbn" value="${esc(b.t)}" onkeydown="if(event.key==='Enter')saveRb(${b.id})"><button class="p" onclick="saveRb(${b.id})">Spara namn</button><button onclick="rb=null;draw()">Avbryt</button>`:esc(b.t)} <span class="mut dsk">${b.pdf?b.n+' sidor':'ingen PDF'}</span>${b.pdf?`<button class="p dsk" onclick="openPk(${b.id},0)">Välj stycken ur PDF</button>`:''}<label class="btn dsk">${b.pdf?'Byt PDF':'Ladda in PDF'}<input type="file" accept="application/pdf" hidden onchange="upPdf(${b.id},this.files[0])"></label>${rb==b.id?'':`<button onclick="rb=${b.id};draw();setTimeout(()=>{const e=$('rbn');if(e){e.focus();e.select()}},0)">Byt namn</button>`}<button onclick="delB(${b.id})">Ta bort bok</button></h2><div class="card"><table>${r.map(p=>`<tr><td>${esc(p.t)}</td><td class="mut">${pg(p)}</td><td style="text-align:right">${b.pdf?`<button class="dsk" onclick="openPk(${b.id},${p.id})">Sidor</button> `:''}<button onclick="D.P=D.P.filter(x=>x.id!=${p.id});save();draw()">✕</button></td></tr>`).join('')||'<tr><td class="mut">Inga stycken</td></tr>'}</table></div>`}).join('')||'<div class="card empty">Inga böcker ännu.</div>'}`}
 function addB(){const t=$('bt').value.trim();if(!t)return;const f=$('bf').files[0],id=nid();D.B.push({id,t});save();if(f)upPdf(id,f);else draw()}
 function addP(){const t=$('pt').value.trim(),s=+$('ps').value,e=+$('pe').value||s;if(!t||!s)return;D.P.push({id:nid(),b:+$('pb').value,t,s,e});save();draw()}
 function saveRb(id){const t=$('rbn').value.trim();if(!t)return;D.B.find(b=>b.id==id).t=t;rb=null;save();draw()}
